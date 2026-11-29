@@ -18,14 +18,10 @@ class plateform :
             self.image = pygame.transform.scale(pygame.image.load("img/rouge.png").convert_alpha(), (self.l, self.h))
         elif self.c == "jaune":
             self.image = pygame.transform.scale(pygame.image.load("img/jaune.png").convert_alpha(), (self.l, self.h))
-<<<<<<< HEAD
             
     def get_couleur(self):
         return self.c
     
-=======
-                
->>>>>>> 91f463308147e5767215f2d081e5edc915516cf9
     def cree_plat (self):
         if self.m_direction != "N":
             if self.m_direction == "G" and self.c_m == self.m_lim[0]:
