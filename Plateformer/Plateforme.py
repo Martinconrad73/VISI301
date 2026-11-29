@@ -1,10 +1,12 @@
 import pygame
 
 class plateform :
-    def __init__(self, x: int,y: int, largeur: int,hauteur: int, couleur: str, m_direction: str,m_lim: int):
+    def __init__(self, x: int,y: int, largeur: int,hauteur : int, couleur: str, m_direction: str,m_lim: int):
         self.x = x
         self.y = y
-        self.h = hauteur
+        self.h = 20
+        if hauteur :
+            self.h = hauteur
         self.l = largeur
         self.c = couleur
         self.m_lim= (-1*m_lim,m_lim)
@@ -16,7 +18,7 @@ class plateform :
             self.image = pygame.transform.scale(pygame.image.load("img/rouge.png").convert_alpha(), (self.l, self.h))
         elif self.c == "jaune":
             self.image = pygame.transform.scale(pygame.image.load("img/jaune.png").convert_alpha(), (self.l, self.h))
-                
+
     def get_couleur(self):
         return self.c
     
