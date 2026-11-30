@@ -1,6 +1,7 @@
 import pygame, sys, time
 from Plateforme import plateform
-from niveau import tableau_niveau
+from joyaux import Joyaux
+from niveau import tableau_niveau, tableau_joyau
 taille_originale = (1024, 576)
 
 # Commentaires et recommandations pour la suite du projet : 
@@ -13,10 +14,15 @@ taille_originale = (1024, 576)
 # - Le code de la manette visi est dispo sur le wiki, il faut qu'on bosse dessus pour l'implémenter
 
 # Initialisation
-
 def init_niveau():
-    global niveau_actuelle, couleur_plat_actu, player_rect, gravite, vitesse_x, bleu_actif, image
+    global niveau_actuelle, couleur_plat_actu, player_rect, gravite, vitesse_x, bleu_actif, image, joyau
     niveau_actuelle = get_niveau(num_niveau)
+    joyau = []
+    if tableau_joyau[num_niveau]!=0:
+        j= Joyaux(tableau_joyau[num_niveau][0],tableau_joyau[num_niveau][1])
+        j.cree_joyau()
+        joyau.append(j)
+
     player_rect = image.get_rect(topleft=(50, 400)) #position initiale du joueur
     gravite = 0
     vitesse_x = 0
@@ -158,7 +164,7 @@ gravite = 0
 vitesse_x = 0
 
 while True:
-
+    joyau_present = len(joyau)>0
     # 1. DÉFINITION DES OBSTACLES ACTIFS
 
     # On crée une liste contenant le sol + la couleur actuellement active
@@ -296,7 +302,6 @@ while True:
             direct = 0       
     
     # --- AFFICHAGE ---
-
     screen.blit(fond_img, (0, 0))
     screen.blit(sol_img, spawn_floor_rect.topleft)
     screen.blit(lave_img, lava_rect.topleft)
@@ -304,9 +309,13 @@ while True:
     
     couleur_plat_actu ={"rouge" :[],"bleu": [], "jaune": []}
     for i in niveau_actuelle:
-        i.affiche_plat(bleu_actif,screen)
+        i.affiche_plat(bleu_actif,screen,joyau_present)
         couleur_plat_actu[i.get_couleur()].append(i.get_plat())
-
+    if joyau_present :
+        if joyau[0].contact(player_rect):
+            joyau.pop()
+        else:
+            joyau[0].affiche_joyau(screen)
     # On dessine le joueur
 
     gravite = secu(gravite) #Ici, on est obligé de récupérer la valeur de gravité, car sinon le joueur accumulerait la gravité et tomberait à travers les plateformes.
@@ -317,7 +326,7 @@ while True:
 
     # Logique de victoire
 
-    if player_rect.bottom == couleur_plat_actu["jaune"][0].top and player_rect.right > couleur_plat_actu["jaune"][0].left and player_rect.left < couleur_plat_actu["jaune"][0].right:
+    if player_rect.bottom == couleur_plat_actu["jaune"][0].top and player_rect.right > couleur_plat_actu["jaune"][0].left and player_rect.left < couleur_plat_actu["jaune"][0].right and not(joyau_present):
         victory()
         pygame.display.update() 
         pygame.time.delay(2000) 
@@ -331,7 +340,7 @@ while True:
             screen.blit(sol_img, spawn_floor_rect.topleft)
             screen.blit(lave_img, lava_rect.topleft)
             for i in niveau_actuelle:
-                i.affiche_plat(bleu_actif, screen)
+                i.affiche_plat(bleu_actif, screen,joyau_present)
             screen.blit(image, player_rect)
             fin_jeu()
             pygame.display.update() 

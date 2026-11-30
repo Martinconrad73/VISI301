@@ -44,7 +44,7 @@ class plateform :
     def get_plat(self):
         return self.plat
     
-    def affiche_plat(self,bleu_act : bool,ecran):
+    def affiche_plat(self,bleu_act : bool,ecran,joyau_present: bool):
         if self.m_direction != "N":
             self.cree_plat()
         if self.c == "bleu" :
@@ -58,7 +58,10 @@ class plateform :
             else:
                 pygame.draw.rect(ecran, (255, 100, 100), self.plat, 2) # Vide (juste le contour)
         else:
-            ecran.blit(self.image, self.plat)
+            if joyau_present:
+                pygame.draw.rect(ecran, (255, 251, 0), self.plat, 2)
+            else:
+                ecran.blit(self.image, self.plat)
 
     def mouvement_movible(self):
         if self.m_direction == "G":
