@@ -42,7 +42,7 @@ def get_niveau(num_niv: int)-> list:
                     tab.append(plateform(j*64, i*64, plat[1], 20, "jaune", plat[2],plat[3]))
     return tab
 
-def collisions_verticales(gravite):
+def collisions_verticales(gravite : float):
     for obstacle in obstacles_solides:
         if player_rect.colliderect(obstacle):
             # Si le joueur tombe (mouvement vers le bas)
@@ -59,7 +59,7 @@ def collisions_verticales(gravite):
     return gravite # Il est nécessaire de retourner gravité car elle est modifiée dans la fonction.
 
 def collisions_horizontales(vitesse_x: float):
-    for obstacle in obstacles_solides: # obstacle est un rect de la liste obstacles_solides, donc impossible d'utiliser get_plat() ici, car c'est une fonction de la classe plateform. On ne peut pas l'utiliser sur un rect.
+    for obstacle in obstacles_solides: 
         if player_rect.colliderect(obstacle):
 
             # Si on va vers la droite, on tape le mur par la gauche de l'obstacle
@@ -71,6 +71,18 @@ def collisions_horizontales(vitesse_x: float):
 
             elif vitesse_x < 0:
                 player_rect.left = obstacle.right # Il n'est pas nécessaire de retourner vitesse_x, car on ne la modifie pas.
+
+def direction_plat():
+    for obstacle in niveau_actuelle:
+        if player_rect.colliderect(obstacle.get_plat()):
+            return obstacle.get_direction() # On retourne la direction de la plateforme avec laquelle on a eu une collision
+    return # Si aucune collision n'est détectée, on retourne rien pour indiquer qu'il n'y a pas de direction de plateforme active.
+
+def secu(gravite : float):
+    if player_rect.top > 576: # Si le joueur tombe en dehors de l'écran
+        player_rect.topleft = (50, 400)
+        gravite = 0
+    return gravite # Il est nécessaire de retourner gravité car elle est modifiée dans la fonction.
 
 def victory():
     font = pygame.font.Font(None, 74)
@@ -211,6 +223,15 @@ while True:
 
     # 2. LA DÉTECTION DE COLLISION (sur la liste des obstacles)
 
+    # Tests de direction des plateformes (pour faire suivre le mouvement au joueur)
+
+    direction = direction_plat()
+    if direction != None:
+        if direction == "G":
+            player_rect.x -= 1
+        elif direction == "D":
+            player_rect.x += 1
+    
     # On vérifie les collisions verticales
 
     gravite = collisions_verticales(gravite) #Ici, on est obligé de récupérer la valeur de gravité, car sinon le joueur accumulerait la gravité et tomberait à travers les plateformes.
@@ -220,6 +241,8 @@ while True:
     player_rect.x += vitesse_x
 
     collisions_horizontales(vitesse_x) #Par contre ici, on ne récupère pas la valeur de vitesse_x, car on ne la modifie pas dans la fonction.
+
+    # --- DÉTECTION DES TOUCHES ---
 
     if controller is None : 
         keys = pygame.key.get_pressed()
@@ -286,6 +309,7 @@ while True:
 
     # On dessine le joueur
 
+    gravite = secu(gravite) #Ici, on est obligé de récupérer la valeur de gravité, car sinon le joueur accumulerait la gravité et tomberait à travers les plateformes.
     image = pygame.transform.scale(pygame.image.load(tab_pos[str(direct+saut)]).convert_alpha(), (80, 80))
     screen.blit(image, player_rect)
 
