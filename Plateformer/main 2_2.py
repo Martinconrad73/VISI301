@@ -460,12 +460,13 @@ while True:
         # 1. DÉFINITION DES OBSTACLES ACTIFS
 
         # On crée une liste contenant le sol + la couleur actuellement active
-        obstacles_solides = [spawn_floor_rect, couleur_plat_actu["jaune"][0]]
+        obstacles_solides = [spawn_floor_rect]
         if bleu_actif:
             obstacles_solides.extend(couleur_plat_actu["bleu"])
         else:
             obstacles_solides.extend(couleur_plat_actu["rouge"])
-
+        if not(joyau_present):
+            obstacles_solides.append(couleur_plat_actu["jaune"][0])
         for event in pygame.event.get(): 
             if event.type == pygame.QUIT:
                 pygame.quit() 
