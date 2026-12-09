@@ -4,7 +4,7 @@ class Joyaux :
     def __init__(self, x: int, y: int) -> None:
         self.x = x
         self.y = y
-        self.image = pygame.transform.scale(pygame.image.load("img/joyau.png").convert_alpha(), (30, 30))
+        self.image = pygame.transform.scale(pygame.image.load("img/img_decor/joyau.png").convert_alpha(), (30, 30))
 
     def cree_joyau(self) -> None:
          self.joyau = pygame.Rect(self.x, self.y, 30, 30)
