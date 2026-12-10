@@ -13,11 +13,11 @@ class plateform :
         self.c_m= 0
         self.m_direction = m_direction #G = gauche, D = droite, H = haut, B = bas, N = pas de mouvement
         if self.c == "bleu":
-            self.image = pygame.transform.scale(pygame.image.load("img/bleu.png").convert_alpha(), (self.l, self.h))
+            self.image = pygame.transform.scale(pygame.image.load("img/img_decor/bleu.png").convert_alpha(), (self.l, self.h))
         elif self.c == "rouge":
-            self.image = pygame.transform.scale(pygame.image.load("img/rouge.png").convert_alpha(), (self.l, self.h))
+            self.image = pygame.transform.scale(pygame.image.load("img/img_decor/rouge.png").convert_alpha(), (self.l, self.h))
         elif self.c == "jaune":
-            self.image = pygame.transform.scale(pygame.image.load("img/jaune.png").convert_alpha(), (self.l, self.h))
+            self.image = pygame.transform.scale(pygame.image.load("img/img_decor/jaune.png").convert_alpha(), (self.l, self.h))
 
     def get_direction(self):
         return self.m_direction

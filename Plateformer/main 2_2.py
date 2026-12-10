@@ -2,20 +2,23 @@ import pygame, sys, time
 from Plateforme import plateform
 from joyaux import Joyaux
 from niveau import tableau_niveau, tableau_joyau
+
 taille_originale = (1024, 576)
 
-# Commentaires et recommandations pour la suite du projet : 
-# - Bonne chose qu'on ait un proto fonctionnel, il faut continuer sur cette voie.
-# - possible de réfléchir à des mécaniques supplémentaires, de type double jump, dash, 3 couleurs au lieu de 2, etc...
-# - implémentation des niveaux à améliorer pour simplifier le fonctionnement (une grille de type mat ou txt qui prenne 
-# diverses lettres qui indiquent que ce sont le sol, les plateformes, etc... (On peut en parler avec Baptiste, Simon
-# et Killian qui ont un jeu type Binding of Isaac qui fonctionne sur une grille. aucun risque de mouvement d'ailleurs, 
-# le perso en est complètement détaché, de même que le reste.))
-# - Le code de la manette visi est dispo sur le wiki, il faut qu'on bosse dessus pour l'implémenter
+# --- PARAMÈTRES D'ANIMATION ET DE HITBOX ---
+
+HITBOX_LARGEUR = 56
+HITBOX_HAUTEUR = 80
+DECALAGE_Y = 0          
+VITESSE_ANIM = 0.12      # Temps (en secondes) entre chaque phase de marche
+AFFICHER_HITBOX = True  # Passe à True pour voir la hitbox en rouge pendant les tests
 
 # Initialisation
+
 def init_niveau():
     global niveau_actuelle, couleur_plat_actu, player_rect, gravite, vitesse_x, bleu_actif, image, joyau
+    global anim_timer, anim_index, dernier_cote, cle_precedente, direct, saut
+
     niveau_actuelle = get_niveau(num_niveau)
     joyau = []
     if tableau_joyau[num_niveau] != 0:
@@ -23,9 +26,17 @@ def init_niveau():
         j.cree_joyau()
         joyau.append(j)
 
-    player_rect = image.get_rect(topleft=(50, 400)) # position initiale du joueur
+    player_rect = pygame.Rect(50, 400, HITBOX_LARGEUR, HITBOX_HAUTEUR) # Hitbox du joueur
     gravite = 0
     vitesse_x = 0
+    direct = 0
+    saut = 0
+    anim_timer = 0.0
+    anim_index = 0
+    dernier_cote = 0 # 0 = droite, 1 = gauche
+    cle_precedente = "0"
+    image = tab_pos["0"][0]
+
     couleur_plat_actu = {"rouge": [], "bleu": [], "jaune": []}
     for i in niveau_actuelle:
         i.cree_plat()
@@ -52,30 +63,30 @@ def collisions_verticales(gravite: float):
     for obstacle in obstacles_solides:
         if player_rect.colliderect(obstacle):
             # Si le joueur tombe (mouvement vers le bas)
-            if gravite > 0: 
+            if gravite > 0:
                 player_rect.bottom = obstacle.top
                 gravite = 0 # Stoppe la chute pour le faire rester sur la plateforme
-                
+
             # Si le joueur saute et tape sa tête (mouvement vers le haut)
-            elif gravite < 0: 
+            elif gravite < 0:
                 player_rect.top = obstacle.bottom
                 gravite = 0 # Stoppe l'ascension pour le faire retomber
     return gravite # Il est nécessaire de retourner gravité car elle est modifiée dans la fonction.
 
 def collisions_horizontales(vitesse_x: float):
-    for obstacle in obstacles_solides: 
+    for obstacle in obstacles_solides:
         if player_rect.colliderect(obstacle):
             # Si on va vers la droite, on tape le mur par la gauche de l'obstacle
             if vitesse_x > 0:
                 player_rect.right = obstacle.left
-            
+
             # Si on va vers la gauche, on tape le mur par la droite de l'obstacle
             elif vitesse_x < 0:
                 player_rect.left = obstacle.right # Il n'est pas nécessaire de retourner vitesse_x, car on ne la modifie pas.
 
 def direction_plat():
     for obstacle in niveau_actuelle:
-        if player_rect.colliderect(obstacle.get_plat()):
+        if (player_rect.colliderect(obstacle.get_plat()) and obstacle.get_couleur() == "rouge" and not bleu_actif) or (player_rect.colliderect(obstacle.get_plat()) and obstacle.get_couleur() == "bleu" and bleu_actif):
             return obstacle.get_direction() # On retourne la direction de la plateforme avec laquelle on a eu une collision
     return # Si aucune collision n'est détectée, on retourne rien pour indiquer qu'il n'y a pas de direction de plateforme active.
 
@@ -92,6 +103,13 @@ def secu(gravite: float):
         gravite = 0
     return gravite # Il est nécessaire de retourner gravité car elle est modifiée dans la fonction.
 
+def est_au_sol() -> bool:
+    pieds = player_rect.move(0, 2)
+    for obstacle in obstacles_solides:
+        if pieds.colliderect(obstacle) and player_rect.bottom <= obstacle.top + 2:
+            return True
+    return False
+
 # --- FONCTIONS D'AFFICHAGE DES MENUS ---
 
 def afficher_fond_menu(titre: str, fond_surface=None):
@@ -100,7 +118,7 @@ def afficher_fond_menu(titre: str, fond_surface=None):
     text_rect = text.get_rect(center=(512, 120))
     voile = pygame.Surface((1024, 576))
     voile.set_alpha(140) # Transparence
-    
+
     # Si on fournit un fond (ex: capture du jeu en pause), on l'affiche, sinon on met le fond classique
     screen.blit(fond_surface if fond_surface is not None else fond_img, (0, 0))
     screen.blit(voile, (0, 0))
@@ -110,11 +128,11 @@ def dessiner_bouton(texte: str, rect: pygame.Rect, est_selectionne: bool):
     font = pygame.font.Font(None, 50)
     couleur_fond = (70, 70, 70) if est_selectionne else (25, 25, 25)
     pygame.draw.rect(screen, couleur_fond, rect, border_radius=8)
-    
+
     # Bordure blanche pour bien voir le bouton sélectionné (utile à la manette/clavier)
     if est_selectionne:
         pygame.draw.rect(screen, (255, 255, 255), rect, width=3, border_radius=8)
-        
+
     text_surf = font.render(texte, True, (255, 255, 255))
     text_rect = text_surf.get_rect(center=rect.center)
     screen.blit(text_surf, text_rect)
@@ -123,7 +141,7 @@ def lire_navigation_joystick(dernier_mouv: int, delai: int = 220):
     """Retourne -1 (précédent), +1 (suivant) ou 0 selon le joystick, avec un délai anti-rebond."""
     if controller is None or controller.get_numaxes() < 2:
         return 0, dernier_mouv
-    
+
     maintenant = pygame.time.get_ticks()
     if maintenant - dernier_mouv < delai:
         return 0, dernier_mouv
@@ -185,32 +203,37 @@ VISI_START = 9
 
 # Définition des variables du jeu
 
-saut = 0
-direct = 0
 screen = pygame.display.set_mode(taille_originale, pygame.SCALED | pygame.RESIZABLE | pygame.FULLSCREEN)
 clock = pygame.time.Clock()
 dt = 0
-image = pygame.transform.scale(pygame.image.load("img/immobile.png").convert_alpha(), (80, 80))
 
-# Textures et fond
+# Textures, fond et pré-chargement des sprites du joueur
 
-fond_img = pygame.transform.scale(pygame.image.load("img/fond.png").convert(), taille_originale)
-sol_img = pygame.transform.scale(pygame.image.load("img/sol.png").convert_alpha(), (200, 50))
-lave_img = pygame.transform.scale(pygame.image.load("img/lave.png").convert_alpha(), (824, 50))
-tab_pos = {"0": "img/immobile.png", "1": "img/droite.png", "2": "img/gauche.png", "10": "img/immobile.png", "11": "img/saut_d.png", "12": "img/saut_g.png"}
+fond_img = pygame.transform.scale(pygame.image.load("img/img_decor/fond.png").convert(), taille_originale)
+sol_img = pygame.transform.scale(pygame.image.load("img/img_decor/sol.png").convert_alpha(), (200, 50))
+lave_img = pygame.transform.scale(pygame.image.load("img/img_decor/lave.png").convert_alpha(), (824, 50))
+
+tab_pos = {
+    "0": ["img/img_joueur/immobiled.png", "img/img_joueur/immobileg.png"],
+    "1": ["img/img_joueur/droite1.png", "img/img_joueur/immobiled.png", "img/img_joueur/droite2.png", "img/img_joueur/immobiled.png"],
+    "2": ["img/img_joueur/gauche1.png", "img/img_joueur/immobileg.png", "img/img_joueur/gauche2.png", "img/img_joueur/immobileg.png"],
+    "10": ["img/img_joueur/saut_d.png", "img/img_joueur/saut_g.png"],
+    "11": ["img/img_joueur/saut_d.png"],
+    "12": ["img/img_joueur/saut_g.png"]
+}
+
+for cle, chemins in tab_pos.items():
+    tab_pos[cle] = [
+        pygame.transform.scale(pygame.image.load(c).convert_alpha(), (56,80))
+        for c in chemins
+    ]
 
 # Les rectangles du sol
 
-spawn_floor_rect = pygame.Rect(0, 526, 200, 50)  
+spawn_floor_rect = pygame.Rect(0, 526, 200, 50)
 lava_rect = pygame.Rect(200, 526, 824, 50)
 num_niveau = 0
 init_niveau() # On initialise le niveau 0
-
-# État du jeu : True = Bleu solide, False = Rouge solide
-
-bleu_actif = True 
-gravite = 0
-vitesse_x = 0
 
 # --- CONFIGURATION DES BOUTONS DES MENUS ---
 
@@ -220,7 +243,7 @@ boutons_accueil = [
     ("Quitter", pygame.Rect(412, 390, 200, 55), "quitter")
 ]
 
-# Menu des niveaux : généré automatiquement selon len(tableau_niveau)
+# Menu des niveaux : généré automatiquement selon len(tableau_niveau) (Pas plus de 12 niveaux pour l'instant, sinon il faut gérer le scroll)
 boutons_niveaux = []
 for i in range(len(tableau_niveau)):
     col = i % 4
@@ -457,9 +480,8 @@ while True:
     # =====================================================
     elif etat == "jeu":
         joyau_present = len(joyau) > 0
-        # 1. DÉFINITION DES OBSTACLES ACTIFS
 
-        # On crée une liste contenant le sol + la couleur actuellement active
+        # 1. DÉFINITION DES OBSTACLES ACTIFS
         obstacles_solides = [spawn_floor_rect]
         if bleu_actif:
             obstacles_solides.extend(couleur_plat_actu["bleu"])
@@ -467,9 +489,10 @@ while True:
             obstacles_solides.extend(couleur_plat_actu["rouge"])
         if not(joyau_present):
             obstacles_solides.append(couleur_plat_actu["jaune"][0])
-        for event in pygame.event.get(): 
+
+        for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.quit() 
+                pygame.quit()
                 sys.exit()
 
             # Ouverture du menu pause au clavier (fonctionne même si une manette est branchée)
@@ -484,17 +507,12 @@ while True:
                 if event.type == pygame.KEYDOWN:
                     # --- SAUT ---
                     if event.key == pygame.K_SPACE:
-                        saut = 10
-                        
-                        # On vérifie si on touche un des obstacles solides
                         for obstacle in obstacles_solides:
-                            # Si le joueur est aligné en Y et au-dessus en X
                             if player_rect.bottom <= obstacle.bottom and player_rect.bottom >= obstacle.top - 10 and player_rect.right > obstacle.left and player_rect.left < obstacle.right:
                                 gravite = -12
-                                saut = 0
-                                bleu_actif = not bleu_actif # Inverse l'état (True devient False, et inversement)
-                                break # On arrête de chercher, on a trouvé le sol
-                        
+                                bleu_actif = not bleu_actif
+                                break
+
             else: # Touches Manette générique
                 if event.type == pygame.JOYBUTTONDOWN:
                     # Ouverture du menu pause à la manette
@@ -505,18 +523,13 @@ while True:
                         dernier_mouv_menu = pygame.time.get_ticks()
                         break
                     elif event.button == bouton_A or event.button == VISI_L2:
-                        saut = 10
-
-                        # On vérifie si on touche un des obstacles solides
                         for obstacle in obstacles_solides:
-                            # Si le joueur est aligné en Y et au-dessus en X
                             if player_rect.bottom <= obstacle.bottom and player_rect.bottom >= obstacle.top - 10 and player_rect.right > obstacle.left and player_rect.left < obstacle.right:
                                 gravite = -12
-                                bleu_actif = not bleu_actif # Inverse l'état (True devient False, et inversement)
-                                saut = 0
-                                break # On arrête de chercher, on a trouvé le sol
+                                bleu_actif = not bleu_actif
+                                break
 
-        # Si on vient d'ouvrir la pause, on saute le reste de la frame de jeu
+        # Si on vient d'ouvrir la pause, on sort du if jeu.
         if etat != "jeu":
             continue
 
@@ -527,24 +540,24 @@ while True:
             vitesse_x = 0
 
         # --- LOGIQUE DE MOUVEMENT ---
-        gravite += 0.5 
+        gravite += 0.5
         player_rect.y += gravite
 
         # 2. LA DÉTECTION DE COLLISION (sur la liste des obstacles)
 
         # Tests de direction des plateformes (pour faire suivre le mouvement au joueur)
         direction = direction_plat()
-        player_rect = gestion_dir(direction, player_rect) # On gère le mouvement du joueur en fonction de la direction de la plateforme sur laquelle il se trouve.
-        
+        player_rect = gestion_dir(direction, player_rect)
+
         # On vérifie les collisions verticales
-        gravite = collisions_verticales(gravite) # Ici, on est obligé de récupérer la valeur de gravité, car sinon le joueur accumulerait la gravité et tomberait à travers les plateformes.
+        gravite = collisions_verticales(gravite)
 
         # On vérifie les collisions horizontales
         player_rect.x += vitesse_x
-        collisions_horizontales(vitesse_x) # Par contre ici, on ne récupère pas la valeur de vitesse_x, car on ne la modifie pas dans la fonction.
+        collisions_horizontales(vitesse_x)
 
         # --- DÉTECTION DES TOUCHES ---
-        if controller is None: 
+        if controller is None:
             keys = pygame.key.get_pressed()
             if keys[pygame.K_LEFT]:
                 direct = 2
@@ -557,7 +570,7 @@ while True:
                 vitesse_x = 0
         else:
             mouvement_detecte = False
-            
+
             # 1. Vérifier la croix directionnelle (Xbox de tests)
             if controller.get_numhats() > 0:
                 hat_x, hat_y = controller.get_hat(0)
@@ -569,11 +582,11 @@ while True:
                     vitesse_x = 300 * dt
                     direct = 1
                     mouvement_detecte = True
-                    
+
             # 2. Vérifier les joysticks pour la Visi 301
             if not mouvement_detecte and controller.get_numaxes() > 1:
-                tolerence = 0.5 
-                
+                tolerence = 0.5
+
                 # Axe 0 = Joystick X standard Xbox (tests)
                 # Axe 1 = Joystick Gauche/Droite de la Visi 301
                 axe_0 = controller.get_axis(0)
@@ -587,16 +600,16 @@ while True:
                 else:
                     vitesse_x = 0
                     direct = 0
-                    
+
             elif not mouvement_detecte:
                 vitesse_x = 0
-                direct = 0       
-        
+                direct = 0
+
         # --- AFFICHAGE ---
         screen.blit(fond_img, (0, 0))
         screen.blit(sol_img, spawn_floor_rect.topleft)
         screen.blit(lave_img, lava_rect.topleft)
-        
+
         couleur_plat_actu = {"rouge": [], "bleu": [], "jaune": []}
         for i in niveau_actuelle:
             i.affiche_plat(bleu_actif, screen, joyau_present)
@@ -606,18 +619,46 @@ while True:
                 joyau.pop()
             else:
                 joyau[0].affiche_joyau(screen)
-                
-        # On dessine le joueur
-        gravite = secu(gravite) # Ici, on est obligé de récupérer la valeur de gravité, car sinon le joueur accumulerait la gravité et tomberait à travers les plateformes.
-        image = pygame.transform.scale(pygame.image.load(tab_pos[str(direct+saut)]).convert_alpha(), (80, 80))
-        screen.blit(image, player_rect)
+
+        # --- ANIMATION ET AFFICHAGE DU JOUEUR ---
+        gravite = secu(gravite)
+
+        if direct == 1:
+            dernier_cote = 0
+        elif direct == 2:
+            dernier_cote = 1
+
+        saut = 0 if est_au_sol() else 10
+        cle_anim = str(direct + saut)
+
+        if cle_anim != cle_precedente:
+            anim_index = 0
+            anim_timer = 0.0
+            cle_precedente = cle_anim
+
+        if cle_anim in ("0", "10"):
+            image = tab_pos[cle_anim][dernier_cote]
+        elif len(tab_pos[cle_anim]) > 1:
+            anim_timer += dt
+            if anim_timer >= VITESSE_ANIM:
+                anim_timer = 0.0
+                anim_index = (anim_index + 1) % len(tab_pos[cle_anim])
+            image = tab_pos[cle_anim][anim_index]
+        else:
+            image = tab_pos[cle_anim][0]
+
+        sprite_rect = image.get_rect(midbottom=(player_rect.centerx, player_rect.bottom + DECALAGE_Y))
+        screen.blit(image, sprite_rect)
+
+        if AFFICHER_HITBOX:
+            pygame.draw.rect(screen, (255, 0, 0), player_rect, 2)
 
         # Logique de victoire
         if player_rect.bottom == couleur_plat_actu["jaune"][0].top and player_rect.right > couleur_plat_actu["jaune"][0].left and player_rect.left < couleur_plat_actu["jaune"][0].right and not(joyau_present):
             victory()
-            pygame.display.update() 
-            pygame.time.delay(2000) 
-            
+            pygame.display.update()
+            pygame.time.delay(2000)
+
             if len(tableau_niveau) > num_niveau + 1:
                 num_niveau += 1
                 init_niveau()
@@ -629,11 +670,11 @@ while True:
                 screen.blit(lave_img, lava_rect.topleft)
                 for i in niveau_actuelle:
                     i.affiche_plat(bleu_actif, screen, joyau_present)
-                screen.blit(image, player_rect)
+                screen.blit(image, sprite_rect)
                 fin_jeu()
-                pygame.display.update() 
-                pygame.time.delay(5000) 
+                pygame.display.update()
+                pygame.time.delay(5000)
                 etat = "accueil"
-        
+
         pygame.display.update()
         dt = clock.tick(60) / 1000
