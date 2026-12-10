@@ -11,7 +11,7 @@ HITBOX_LARGEUR = 56
 HITBOX_HAUTEUR = 80
 DECALAGE_Y = 0          
 VITESSE_ANIM = 0.12      # Temps (en secondes) entre chaque phase de marche
-AFFICHER_HITBOX = True  # Passe à True pour voir la hitbox en rouge pendant les tests
+AFFICHER_HITBOX = False  # Passe à True pour voir la hitbox en rouge pendant les tests
 
 # Initialisation
 
@@ -495,14 +495,6 @@ while True:
                 pygame.quit()
                 sys.exit()
 
-            # Ouverture du menu pause au clavier (fonctionne même si une manette est branchée)
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                fond_pause = screen.copy()
-                etat = "pause"
-                index_pause = 0
-                dernier_mouv_menu = pygame.time.get_ticks()
-                break
-
             if controller is None: # Touches Ordinateur
                 if event.type == pygame.KEYDOWN:
                     # --- SAUT ---
@@ -512,6 +504,13 @@ while True:
                                 gravite = -12
                                 bleu_actif = not bleu_actif
                                 break
+                    # --- PAUSE ---
+                    if  event.key == pygame.K_ESCAPE:
+                        fond_pause = screen.copy()
+                        etat = "pause"
+                        index_pause = 0
+                        dernier_mouv_menu = pygame.time.get_ticks()
+                        break
 
             else: # Touches Manette générique
                 if event.type == pygame.JOYBUTTONDOWN:
