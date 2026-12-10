@@ -11,7 +11,7 @@ HITBOX_LARGEUR = 56
 HITBOX_HAUTEUR = 80
 DECALAGE_Y = 0          
 VITESSE_ANIM = 0.12      # Temps (en secondes) entre chaque phase de marche
-AFFICHER_HITBOX = True  # Passe à True pour voir la hitbox en rouge pendant les tests
+AFFICHER_HITBOX = False  # Passe à True pour voir la hitbox en rouge pendant les tests
 
 # Initialisation
 
