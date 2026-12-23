@@ -28,13 +28,13 @@ class plateform :
 
     def cree_plat (self):
         if self.m_direction != "N":
-            if self.m_direction == "G" and self.c_m == self.m_lim[0]:
+            if self.m_direction == "G" and self.c_m <= self.m_lim[0]:
                 self.m_direction = "D"
-            elif self.m_direction == "D" and self.c_m == self.m_lim[1]:
+            elif self.m_direction == "D" and self.c_m >= self.m_lim[1]:
                 self.m_direction = "G"
-            elif self.m_direction == "H" and self.c_m == self.m_lim[0]:
+            elif self.m_direction == "H" and self.c_m <= self.m_lim[0]:
                 self.m_direction = "B"
-            elif self.m_direction == "B" and self.c_m == self.m_lim[1]:
+            elif self.m_direction == "B" and self.c_m >= self.m_lim[1]:
                 self.m_direction = "H"
             self.mouvement_movible()
         self.plat = pygame.Rect(self.x, self.y, self.l, self.h)
