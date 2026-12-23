@@ -1,7 +1,7 @@
 import pygame
 
 class plateform :
-    def __init__(self, x: int,y: int, largeur: int,hauteur : int, couleur: str, m_direction: str,m_lim: int):
+    def __init__(self, x: int,y: int, largeur: int,hauteur : int, couleur: str, m_direction: str,m_lim: int,vitesse: int):
         self.x = x
         self.y = y
         self.h = 20
@@ -12,6 +12,7 @@ class plateform :
         self.m_lim= (-1*m_lim,m_lim)
         self.c_m= 0
         self.m_direction = m_direction #G = gauche, D = droite, H = haut, B = bas, N = pas de mouvement
+        self.vitesse = vitesse
         if self.c == "bleu":
             self.image = pygame.transform.scale(pygame.image.load("img/img_decor/bleu.png").convert_alpha(), (self.l, self.h))
         elif self.c == "rouge":
@@ -19,10 +20,10 @@ class plateform :
         elif self.c == "jaune":
             self.image = pygame.transform.scale(pygame.image.load("img/img_decor/jaune.png").convert_alpha(), (self.l, self.h))
 
-    def get_direction(self):
+    def get_direction(self) -> str:
         return self.m_direction
 
-    def get_coords(self):
+    def get_coords(self) -> tuple:
         return (self.x, self.y)
 
     def cree_plat (self):
@@ -43,6 +44,8 @@ class plateform :
     
     def get_plat(self):
         return self.plat
+    def getVitesse(self)-> int:
+        return self.vitesse
     
     def affiche_plat(self,bleu_act : bool,ecran,joyau_present: bool):
         if self.m_direction != "N":
@@ -65,14 +68,14 @@ class plateform :
 
     def mouvement_movible(self):
         if self.m_direction == "G":
-            self.x -= 1
-            self.c_m -=1
+            self.x -= self.vitesse
+            self.c_m -=self.vitesse
         elif self.m_direction == "D":
-            self.x += 1
-            self.c_m +=1
+            self.x += self.vitesse
+            self.c_m +=self.vitesse
         elif self.m_direction == "H":
-            self.y -= 1
-            self.c_m -=1
+            self.y -= self.vitesse
+            self.c_m -=self.vitesse
         elif self.m_direction == "B":
-            self.y += 1
-            self.c_m +=1
+            self.y += self.vitesse
+            self.c_m +=self.vitesse
