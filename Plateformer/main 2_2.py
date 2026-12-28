@@ -332,6 +332,11 @@ while True:
             joueur.rect.topleft = (50, 400)
             gravite = 0
             vitesse_x = 0
+            if tableau_joyau[num_niveau] != 0 and len(joyau) == 0:
+                j = Joyaux(tableau_joyau[num_niveau][0], tableau_joyau[num_niveau][1])
+                j.cree_joyau()
+                joyau.append(j)
+                joyau_present = True
 
         # 2. LA DÉTECTION DE COLLISION (sur la liste des obstacles)
         joueur.mettre_a_jour_physique(obstacles_solides, niveau_actuelle, bleu_actif, lava_rect)
