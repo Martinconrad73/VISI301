@@ -1,4 +1,6 @@
-import pygame, sys, time
+# Import des modules nécessaires
+
+import pygame, sys
 from joyaux import Joyaux
 from niveau import tableau_niveau, tableau_joyau, get_niveau
 from sauvegarde import charger_sauvegarde, sauvegarder_progression, creer_nouvelle_sauvegarde
@@ -13,6 +15,7 @@ from joueur import Joueur
 # Initialisation
 
 def init_niveau():
+    """Initialise le niveau actuel, les plateformes et les joyaux."""
     global niveau_actuelle, couleur_plat_actu, bleu_actif, joyau
     niveau_actuelle = get_niveau(num_niveau)
     joyau = []
@@ -54,16 +57,18 @@ lava_rect = pygame.Rect(200, 526, 824, 50)
 num_niveau = 0
 init_niveau() # On initialise le niveau 0
 
-# --- GESTION DE LA SAUVEGARDE ---
+# Gestion de la sauvegarde et du mode admin
+
 niveau_max_debloque = charger_sauvegarde()
 mode_admin = False
 message_save = ""
 
-# --- CONFIGURATION DES BOUTONS DES MENUS ---
+# Création des boutons de niveaux (pour le menu Niveaux et Admin)
 
 boutons_niveaux = creer_boutons_niveaux(len(tableau_niveau))
 
 # Variables d'état et de navigation
+
 etat = "accueil"       # "accueil", "niveaux", "sauvegarde", "jeu" ou "pause"
 index_accueil = 0
 index_niveaux = 0

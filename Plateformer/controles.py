@@ -1,5 +1,9 @@
+# Importation du module pygame pour la gestion des événements liés aux contrôles du jeu. config.py contient les constantes de configuration du jeu.
+
 import pygame
 from config import bouton_A, VISI_L2, VISI_START, VISI_SELECT
+
+# On initialise la manette si elle est détectée, sinon on utilisera le clavier.
 
 def init_manette():
     """Initialise et retourne la première manette détectée, ou None."""
@@ -9,6 +13,8 @@ def init_manette():
         controller.init()
         return controller
     return None
+
+# Lecture des entrées du joueur
 
 def lire_direction(controller) -> int:
     """Retourne -1 (gauche), 1 (droite) ou 0 (immobile), au clavier ou à la manette."""

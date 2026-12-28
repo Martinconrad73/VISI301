@@ -1,4 +1,8 @@
+# Importation du module Plateforme pour créer des plateformes dans le jeu
+
 from Plateforme import plateform
+
+# Tableau des niveaux du jeu. Chaque niveau est représenté par une grille 9x16
 
 tableau_niveau= [
     [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
@@ -93,11 +97,14 @@ tableau_niveau= [
      [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]]
 ]
 
+# Tableau des coordonnées des joyaux pour chaque niveau. (Si un niveau n'a pas de joyau, la valeur est 0)
+
 tableau_joyau = [0, 0, 0, 0, (950, 450), (930, 210), (100, 140), (360, 70), (930, 75), (85, 75)]
 
 # Création des plateformes (x, y, largeur, hauteur)
 
 def get_niveau(num_niv: int) -> list:
+    """Retourne la liste des plateformes pour le niveau num_niv."""
     tab = []
     for i in range(len(tableau_niveau[num_niv])):
         for j in range(len(tableau_niveau[num_niv][i])):

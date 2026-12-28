@@ -1,8 +1,10 @@
+# Importations nécessaires pour la gestion des menus.
+
 import pygame, sys
 from config import bouton_A, bouton_B, VISI_START, VISI_SELECT
 from controles import lire_navigation_joystick
 
-# --- CONFIGURATION DES BOUTONS ---
+# Configuration des boutons
 
 boutons_accueil = [
     ("Niveaux", pygame.Rect(387, 220, 250, 55), "niveaux"),
@@ -34,9 +36,10 @@ def creer_boutons_niveaux(nb_niveaux: int) -> list:
     boutons.append(("Retour", pygame.Rect(412, 480, 200, 55), "retour"))
     return boutons
 
-# --- FONCTIONS D'AFFICHAGE ---
+# Affichage des menus
 
 def afficher_fond_menu(screen, titre: str, fond_img, fond_surface=None):
+    """Affiche le fond du menu avec un voile semi-transparent et le titre."""
     font1 = pygame.font.Font(None, 74)
     text = font1.render(titre, True, (255, 255, 255))
     text_rect = text.get_rect(center=(512, 120))
@@ -48,6 +51,7 @@ def afficher_fond_menu(screen, titre: str, fond_img, fond_surface=None):
     screen.blit(text, text_rect)
 
 def dessiner_bouton(screen, texte: str, rect: pygame.Rect, est_selectionne: bool, est_verrouille: bool = False):
+    """Dessine un bouton avec un texte centré, et un affichage différent si sélectionné ou verrouillé."""
     font = pygame.font.Font(None, 50)
 
     if est_verrouille:
@@ -68,6 +72,7 @@ def dessiner_bouton(screen, texte: str, rect: pygame.Rect, est_selectionne: bool
     screen.blit(text_surf, text_rect)
 
 def victory(screen):
+    """Affiche un message de victoire à l'écran avec un fond semi-transparent."""
     font = pygame.font.Font(None, 74)
     text = font.render("Gagné !", True, (255, 255, 255))
     text_rect = text.get_rect(center=(512, 288))
@@ -77,6 +82,7 @@ def victory(screen):
     screen.blit(text, text_rect)
 
 def fin_jeu(screen):
+    """Affiche un message de fin de jeu à l'écran avec un fond semi-transparent."""
     font = pygame.font.Font(None, 74)
     text = font.render("Bravo vous avez fini le jeu !", True, (255, 255, 255))
     text_rect = text.get_rect(center=(512, 288))
@@ -85,7 +91,7 @@ def fin_jeu(screen):
     screen.blit(fond, (0, 0))
     screen.blit(text, text_rect)
 
-# --- NAVIGATION GÉNÉRIQUE ---
+# Navigation
 
 def gerer_navigation_menu(boutons: list, index_actuel: int, controller, dernier_mouv: int, start_fait_retour: bool = False):
     """

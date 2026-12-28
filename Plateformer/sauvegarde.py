@@ -1,4 +1,8 @@
+# Importation du module os pour la gestion des fichiers de sauvegarde.
+
 import os
+
+# Gestion du fichier de sauvegarde du jeu. Le fichier sauvegarde.txt contient l'index du niveau maximal débloqué par le joueur.
 
 FICHIER_SAVE = "sauvegarde.txt"
 
