@@ -87,14 +87,14 @@ def collisions_horizontales(vitesse_x: float):
 def direction_plat():
     for obstacle in niveau_actuelle:
         if (player_rect.colliderect(obstacle.get_plat()) and obstacle.get_couleur() == "rouge" and not bleu_actif) or (player_rect.colliderect(obstacle.get_plat()) and obstacle.get_couleur() == "bleu" and bleu_actif):
-            return obstacle.get_direction() # On retourne la direction de la plateforme avec laquelle on a eu une collision
-    return # Si aucune collision n'est détectée, on retourne rien pour indiquer qu'il n'y a pas de direction de plateforme active.
+            return obstacle.get_direction(), obstacle.get_vitesse() # On retourne la direction de la plateforme avec laquelle on a eu une collision
+    return None, 0 # Si aucune collision n'est détectée, on retourne rien pour indiquer qu'il n'y a pas de direction de plateforme active.
 
-def gestion_dir(direction: str, player_rect: pygame.Rect):
+def gestion_dir(direction: str, vitesse: int, player_rect: pygame.Rect):
     if direction == "G":
-        player_rect.x -= 1
+        player_rect.x -= vitesse
     elif direction == "D":
-        player_rect.x += 1
+        player_rect.x += vitesse
     return player_rect # On retourne le rectangle du joueur modifié pour refléter le mouvement de la plateforme.
 
 def secu(gravite: float):
@@ -545,8 +545,8 @@ while True:
         # 2. LA DÉTECTION DE COLLISION (sur la liste des obstacles)
 
         # Tests de direction des plateformes (pour faire suivre le mouvement au joueur)
-        direction = direction_plat()
-        player_rect = gestion_dir(direction, player_rect)
+        direction, vitesse = direction_plat()
+        player_rect = gestion_dir(direction, vitesse, player_rect)
 
         # On vérifie les collisions verticales
         gravite = collisions_verticales(gravite)

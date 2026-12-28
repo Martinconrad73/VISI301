@@ -44,7 +44,7 @@ class plateform :
     
     def get_plat(self):
         return self.plat
-    def getVitesse(self)-> int:
+    def get_vitesse(self)-> int:
         return self.vitesse
     
     def affiche_plat(self,bleu_act : bool,ecran,joyau_present: bool):
