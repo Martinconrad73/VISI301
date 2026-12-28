@@ -2,6 +2,7 @@ import pygame, sys, time
 from Plateforme import plateform
 from joyaux import Joyaux
 from niveau import tableau_niveau, tableau_joyau
+from sauvegarde import charger_sauvegarde, sauvegarder_progression, creer_nouvelle_sauvegarde
 
 taille_originale = (1024, 576)
 
@@ -52,11 +53,11 @@ def get_niveau(num_niv: int) -> list:
             plat = tableau_niveau[num_niv][i][j]
             if plat != 0:
                 if plat[0] == "b":
-                    tab.append(plateform(j*64, i*64, plat[1], 20, "bleu", plat[2], plat[3],plat[4]))
+                    tab.append(plateform(j*64, i*64, plat[1], 20, "bleu", plat[2], plat[3], plat[4]))
                 elif plat[0] == "r":
-                    tab.append(plateform(j*64, i*64, plat[1], 20, "rouge", plat[2], plat[3],plat[4]))
+                    tab.append(plateform(j*64, i*64, plat[1], 20, "rouge", plat[2], plat[3], plat[4]))
                 elif plat[0] == "j":
-                    tab.append(plateform(j*64, i*64, plat[1], 20, "jaune", plat[2], plat[3],plat[4]))
+                    tab.append(plateform(j*64, i*64, plat[1], 20, "jaune", plat[2], plat[3], plat[4]))
     return tab
 
 def collisions_verticales(gravite: float):
@@ -71,7 +72,7 @@ def collisions_verticales(gravite: float):
             elif gravite < 0:
                 player_rect.top = obstacle.bottom
                 gravite = 0 # Stoppe l'ascension pour le faire retomber
-    return gravite # Il est nécessaire de retourner gravité car elle est modifiée dans la fonction.
+    return gravite
 
 def collisions_horizontales(vitesse_x: float):
     for obstacle in obstacles_solides:
@@ -82,26 +83,26 @@ def collisions_horizontales(vitesse_x: float):
 
             # Si on va vers la gauche, on tape le mur par la droite de l'obstacle
             elif vitesse_x < 0:
-                player_rect.left = obstacle.right # Il n'est pas nécessaire de retourner vitesse_x, car on ne la modifie pas.
+                player_rect.left = obstacle.right
 
 def direction_plat():
     for obstacle in niveau_actuelle:
         if (player_rect.colliderect(obstacle.get_plat()) and obstacle.get_couleur() == "rouge" and not bleu_actif) or (player_rect.colliderect(obstacle.get_plat()) and obstacle.get_couleur() == "bleu" and bleu_actif):
-            return obstacle.get_direction(), obstacle.get_vitesse() # On retourne la direction de la plateforme avec laquelle on a eu une collision
-    return None, 0 # Si aucune collision n'est détectée, on retourne rien pour indiquer qu'il n'y a pas de direction de plateforme active.
+            return obstacle.get_direction(), obstacle.get_vitesse()
+    return None, 0
 
 def gestion_dir(direction: str, vitesse: int, player_rect: pygame.Rect):
     if direction == "G":
         player_rect.x -= vitesse
     elif direction == "D":
         player_rect.x += vitesse
-    return player_rect # On retourne le rectangle du joueur modifié pour refléter le mouvement de la plateforme.
+    return player_rect
 
 def secu(gravite: float):
     if player_rect.top > 576: # Si le joueur tombe en dehors de l'écran
         player_rect.topleft = (50, 400)
         gravite = 0
-    return gravite # Il est nécessaire de retourner gravité car elle est modifiée dans la fonction.
+    return gravite
 
 def est_au_sol() -> bool:
     pieds = player_rect.move(0, 2)
@@ -119,21 +120,28 @@ def afficher_fond_menu(titre: str, fond_surface=None):
     voile = pygame.Surface((1024, 576))
     voile.set_alpha(140) # Transparence
 
-    # Si on fournit un fond (ex: capture du jeu en pause), on l'affiche, sinon on met le fond classique
     screen.blit(fond_surface if fond_surface is not None else fond_img, (0, 0))
     screen.blit(voile, (0, 0))
     screen.blit(text, text_rect)
 
-def dessiner_bouton(texte: str, rect: pygame.Rect, est_selectionne: bool):
+def dessiner_bouton(texte: str, rect: pygame.Rect, est_selectionne: bool, est_verrouille: bool = False):
     font = pygame.font.Font(None, 50)
-    couleur_fond = (70, 70, 70) if est_selectionne else (25, 25, 25)
+
+    if est_verrouille:
+        couleur_fond = (40, 40, 40)
+        couleur_texte = (110, 110, 110)
+    else:
+        couleur_fond = (70, 70, 70) if est_selectionne else (25, 25, 25)
+        couleur_texte = (255, 255, 255)
+
     pygame.draw.rect(screen, couleur_fond, rect, border_radius=8)
 
-    # Bordure blanche pour bien voir le bouton sélectionné (utile à la manette/clavier)
+    # Bordure blanche si actif, grise si verrouillé
     if est_selectionne:
-        pygame.draw.rect(screen, (255, 255, 255), rect, width=3, border_radius=8)
+        couleur_bord = (120, 120, 120) if est_verrouille else (255, 255, 255)
+        pygame.draw.rect(screen, couleur_bord, rect, width=3, border_radius=8)
 
-    text_surf = font.render(texte, True, (255, 255, 255))
+    text_surf = font.render(texte, True, couleur_texte)
     text_rect = text_surf.get_rect(center=rect.center)
     screen.blit(text_surf, text_rect)
 
@@ -150,7 +158,6 @@ def lire_navigation_joystick(dernier_mouv: int, delai: int = 220):
     axe_1 = controller.get_axis(1)
     seuil = 0.6
 
-    # On vérifie les deux axes pour que ça fonctionne autant sur Xbox que sur Visi 301
     if axe_0 < -seuil or axe_1 < -seuil:
         return -1, maintenant
     elif axe_0 > seuil or axe_1 > seuil:
@@ -163,7 +170,7 @@ def victory():
     text = font.render("Gagné !", True, (255, 255, 255))
     text_rect = text.get_rect(center=(512, 288))
     fond = pygame.Surface((1024, 576))
-    fond.set_alpha(128) # Transparence
+    fond.set_alpha(128)
     screen.blit(fond, (0, 0))
     screen.blit(text, text_rect)
 
@@ -172,14 +179,14 @@ def fin_jeu():
     text = font.render("Bravo vous avez fini le jeu !", True, (255, 255, 255))
     text_rect = text.get_rect(center=(512, 288))
     fond = pygame.Surface((1024, 576))
-    fond.set_alpha(128) # Transparence
+    fond.set_alpha(128)
     screen.blit(fond, (0, 0))
     screen.blit(text, text_rect)
 
 # Initialisation de Pygame et création de la fenêtre
 
 pygame.init()
-pygame.joystick.init() # initialisation de la manette
+pygame.joystick.init()
 controller = None
 if pygame.joystick.get_count() > 0:
     controller = pygame.joystick.Joystick(0)
@@ -224,7 +231,7 @@ tab_pos = {
 
 for cle, chemins in tab_pos.items():
     tab_pos[cle] = [
-        pygame.transform.scale(pygame.image.load(c).convert_alpha(), (56,80))
+        pygame.transform.scale(pygame.image.load(c).convert_alpha(), (56, 80))
         for c in chemins
     ]
 
@@ -235,15 +242,22 @@ lava_rect = pygame.Rect(200, 526, 824, 50)
 num_niveau = 0
 init_niveau() # On initialise le niveau 0
 
+# --- GESTION DE LA SAUVEGARDE ---
+niveau_max_debloque = charger_sauvegarde()
+mode_admin = False
+message_save = ""
+
 # --- CONFIGURATION DES BOUTONS DES MENUS ---
 
 # Menu d'accueil : liste de tuples (texte, rect, action)
 boutons_accueil = [
-    ("Niveaux", pygame.Rect(412, 300, 200, 55), "niveaux"),
-    ("Quitter", pygame.Rect(412, 390, 200, 55), "quitter")
+    ("Niveaux", pygame.Rect(387, 220, 250, 55), "niveaux"),
+    ("Mode Admin", pygame.Rect(387, 295, 250, 55), "admin"),
+    ("Sauvegarde", pygame.Rect(387, 370, 250, 55), "sauvegarde"),
+    ("Quitter", pygame.Rect(387, 445, 250, 55), "quitter")
 ]
 
-# Menu des niveaux : généré automatiquement selon len(tableau_niveau) (Pas plus de 12 niveaux pour l'instant, sinon il faut gérer le scroll)
+# Menu des niveaux : généré automatiquement selon len(tableau_niveau)
 boutons_niveaux = []
 for i in range(len(tableau_niveau)):
     col = i % 4
@@ -252,8 +266,13 @@ for i in range(len(tableau_niveau)):
     y = 200 + ligne * 90
     boutons_niveaux.append((f"Niv {i + 1}", pygame.Rect(x, y, 150, 60), i))
 
-# On ajoute le bouton Retour à la fin de la liste pour pouvoir y naviguer au clavier/manette
 boutons_niveaux.append(("Retour", pygame.Rect(412, 480, 200, 55), "retour"))
+
+# Menu de gestion de sauvegarde
+boutons_sauvegarde = [
+    ("Nouvelle sauvegarde", pygame.Rect(312, 260, 400, 55), "reset"),
+    ("Retour", pygame.Rect(412, 350, 200, 55), "retour")
+]
 
 # Menu in-game (Pause)
 boutons_pause = [
@@ -263,9 +282,10 @@ boutons_pause = [
 ]
 
 # Variables d'état et de navigation
-etat = "accueil"       # Peut valoir "accueil", "niveaux", "jeu" ou "pause"
+etat = "accueil"       # "accueil", "niveaux", "sauvegarde", "jeu" ou "pause"
 index_accueil = 0
 index_niveaux = 0
+index_sauvegarde = 0
 index_pause = 0
 dernier_mouv_menu = 0
 fond_pause = None
@@ -325,8 +345,19 @@ while True:
         if valider:
             action = boutons_accueil[index_accueil][2]
             if action == "niveaux":
+                mode_admin = False
                 etat = "niveaux"
                 index_niveaux = 0
+                dernier_mouv_menu = pygame.time.get_ticks()
+            elif action == "admin":
+                mode_admin = True
+                etat = "niveaux"
+                index_niveaux = 0
+                dernier_mouv_menu = pygame.time.get_ticks()
+            elif action == "sauvegarde":
+                message_save = ""
+                etat = "sauvegarde"
+                index_sauvegarde = 0
                 dernier_mouv_menu = pygame.time.get_ticks()
             elif action == "quitter":
                 pygame.quit()
@@ -336,10 +367,11 @@ while True:
         clock.tick(30)
 
     # =====================================================
-    # 2. MENU DE SÉLECTION DES NIVEAUX
+    # 2. MENU DE SÉLECTION DES NIVEAUX (JOUEUR & ADMIN)
     # =====================================================
     elif etat == "niveaux":
-        afficher_fond_menu("Sélection du niveau")
+        titre_menu = "Sélection (Admin)" if mode_admin else "Sélection du niveau"
+        afficher_fond_menu(titre_menu)
 
         mouv_joy, dernier_mouv_menu = lire_navigation_joystick(dernier_mouv_menu)
         if mouv_joy != 0:
@@ -382,8 +414,9 @@ while True:
                 elif event.button in (bouton_B, VISI_SELECT):
                     retour = True
 
-        for i, (texte, rect, _) in enumerate(boutons_niveaux):
-            dessiner_bouton(texte, rect, i == index_niveaux)
+        for i, (texte, rect, action) in enumerate(boutons_niveaux):
+            verrouille = (action != "retour") and (not mode_admin) and (action > niveau_max_debloque)
+            dessiner_bouton(texte, rect, i == index_niveaux, verrouille)
 
         if retour:
             etat = "accueil"
@@ -393,7 +426,7 @@ while True:
             if action == "retour":
                 etat = "accueil"
                 dernier_mouv_menu = pygame.time.get_ticks()
-            else:
+            elif mode_admin or action <= niveau_max_debloque:
                 num_niveau = action
                 init_niveau()
                 etat = "jeu"
@@ -404,7 +437,81 @@ while True:
         clock.tick(30)
 
     # =====================================================
-    # 3. MENU IN-GAME (PAUSE)
+    # 3. MENU DE GESTION DE SAUVEGARDE
+    # =====================================================
+    elif etat == "sauvegarde":
+        afficher_fond_menu("Gestion de la sauvegarde")
+
+        # Affichage de la progression actuelle
+        font_info = pygame.font.Font(None, 40)
+        info_txt = font_info.render(f"Progression actuelle : Niveau {niveau_max_debloque + 1}", True, (220, 220, 220))
+        screen.blit(info_txt, info_txt.get_rect(center=(512, 200)))
+
+        if message_save:
+            msg_surf = font_info.render(message_save, True, (100, 255, 100))
+            screen.blit(msg_surf, msg_surf.get_rect(center=(512, 460)))
+
+        mouv_joy, dernier_mouv_menu = lire_navigation_joystick(dernier_mouv_menu)
+        if mouv_joy != 0:
+            index_sauvegarde = (index_sauvegarde + mouv_joy) % len(boutons_sauvegarde)
+
+        valider = False
+        retour = False
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                pygame.quit()
+                sys.exit()
+            elif event.type == pygame.MOUSEMOTION:
+                for i, (_, rect, _) in enumerate(boutons_sauvegarde):
+                    if rect.collidepoint(event.pos):
+                        index_sauvegarde = i
+            elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                for i, (_, rect, _) in enumerate(boutons_sauvegarde):
+                    if rect.collidepoint(event.pos):
+                        index_sauvegarde = i
+                        valider = True
+            elif event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_UP, pygame.K_LEFT):
+                    index_sauvegarde = (index_sauvegarde - 1) % len(boutons_sauvegarde)
+                elif event.key in (pygame.K_DOWN, pygame.K_RIGHT):
+                    index_sauvegarde = (index_sauvegarde + 1) % len(boutons_sauvegarde)
+                elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
+                    valider = True
+                elif event.key == pygame.K_ESCAPE:
+                    retour = True
+            elif event.type == pygame.JOYHATMOTION:
+                hat_x, hat_y = event.value
+                if hat_y == 1 or hat_x == -1:
+                    index_sauvegarde = (index_sauvegarde - 1) % len(boutons_sauvegarde)
+                elif hat_y == -1 or hat_x == 1:
+                    index_sauvegarde = (index_sauvegarde + 1) % len(boutons_sauvegarde)
+            elif event.type == pygame.JOYBUTTONDOWN:
+                if event.button in (bouton_A, VISI_START):
+                    valider = True
+                elif event.button in (bouton_B, VISI_SELECT):
+                    retour = True
+
+        for i, (texte, rect, _) in enumerate(boutons_sauvegarde):
+            dessiner_bouton(texte, rect, i == index_sauvegarde)
+
+        if retour:
+            etat = "accueil"
+            dernier_mouv_menu = pygame.time.get_ticks()
+        elif valider:
+            action = boutons_sauvegarde[index_sauvegarde][2]
+            if action == "reset":
+                niveau_max_debloque = creer_nouvelle_sauvegarde()
+                message_save = "Ancienne sauvegarde supprimée et recréée !"
+            elif action == "retour":
+                etat = "accueil"
+                dernier_mouv_menu = pygame.time.get_ticks()
+
+        pygame.display.update()
+        clock.tick(30)
+
+    # =====================================================
+    # 4. MENU IN-GAME (PAUSE)
     # =====================================================
     elif etat == "pause":
         afficher_fond_menu("Pause", fond_pause)
@@ -476,7 +583,7 @@ while True:
         clock.tick(30)
 
     # =====================================================
-    # 4. BOUCLE DE JEU
+    # 5. BOUCLE DE JEU
     # =====================================================
     elif etat == "jeu":
         joyau_present = len(joyau) > 0
@@ -505,7 +612,7 @@ while True:
                                 bleu_actif = not bleu_actif
                                 break
                     # --- PAUSE ---
-                    if  event.key == pygame.K_ESCAPE:
+                    if event.key == pygame.K_ESCAPE:
                         fond_pause = screen.copy()
                         etat = "pause"
                         index_pause = 0
@@ -543,15 +650,11 @@ while True:
         player_rect.y += gravite
 
         # 2. LA DÉTECTION DE COLLISION (sur la liste des obstacles)
-
-        # Tests de direction des plateformes (pour faire suivre le mouvement au joueur)
         direction, vitesse = direction_plat()
         player_rect = gestion_dir(direction, vitesse, player_rect)
 
-        # On vérifie les collisions verticales
         gravite = collisions_verticales(gravite)
 
-        # On vérifie les collisions horizontales
         player_rect.x += vitesse_x
         collisions_horizontales(vitesse_x)
 
@@ -585,9 +688,6 @@ while True:
             # 2. Vérifier les joysticks pour la Visi 301
             if not mouvement_detecte and controller.get_numaxes() > 1:
                 tolerence = 0.5
-
-                # Axe 0 = Joystick X standard Xbox (tests)
-                # Axe 1 = Joystick Gauche/Droite de la Visi 301
                 axe_0 = controller.get_axis(0)
                 axe_1 = controller.get_axis(1)
                 if axe_1 < -tolerence or axe_0 < -tolerence:
@@ -660,6 +760,9 @@ while True:
 
             if len(tableau_niveau) > num_niveau + 1:
                 num_niveau += 1
+                if not mode_admin and num_niveau > niveau_max_debloque:
+                    niveau_max_debloque = num_niveau
+                    sauvegarder_progression(niveau_max_debloque)
                 init_niveau()
                 clock.tick(60)
                 dt = 0
