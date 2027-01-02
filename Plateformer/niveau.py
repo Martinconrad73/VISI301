@@ -1,6 +1,6 @@
 # Importation du module Plateforme pour créer des plateformes dans le jeu
 
-from Plateforme import plateform
+from plateforme import plateform
 
 # Tableau des niveaux du jeu. Chaque niveau est représenté par une grille 9x16
 
