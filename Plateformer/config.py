@@ -14,7 +14,7 @@ bouton_A = 0  # Sur Visi 301, c'est K1
 bouton_B = 1  # Sur Visi 301, c'est K2
 bouton_Y = 3  # Sur Visi 301, c'est K4
 
-# COnstantes de configuration des contrôles (VISI 301)
+# Constantes de configuration des contrôles (VISI 301)
 VISI_L2 = 4
 VISI_R2 = 5
 VISI_L1 = 6

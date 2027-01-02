@@ -59,7 +59,10 @@ def est_bouton_pause(event, controller) -> bool:
     return event.type == pygame.JOYBUTTONDOWN and event.button in (VISI_START, VISI_SELECT)
 
 def lire_navigation_joystick(controller, dernier_mouv: int, delai: int = 220):
-    """Retourne -1 (précédent), +1 (suivant) ou 0 pour les menus, avec anti-rebond."""
+    """
+    Retourne -1 (précédent), +1 (suivant) ou 0 pour les menus, avec anti-rebond.
+    Utile pour des menus linéaires. Pour les menus en grille, utilisez lire_navigation_joystick_2d.
+    """
     if controller is None or controller.get_numaxes() < 2:
         return 0, dernier_mouv
 
@@ -77,3 +80,33 @@ def lire_navigation_joystick(controller, dernier_mouv: int, delai: int = 220):
         return 1, maintenant
 
     return 0, dernier_mouv
+
+def lire_navigation_joystick_2d(controller, dernier_mouv: int, delai: int = 220):
+    """
+    Retourne (dx, dy, dernier_mouv) pour naviguer dans une grille au joystick.
+    Utile pour les menus en grille. dx = -1 (gauche), 1 (droite), 0 (immobile). dy = -1 (haut), 1 (bas), 0 (immobile).
+    """
+    if controller is None or controller.get_numaxes() < 2:
+        return 0, 0, dernier_mouv
+
+    maintenant = pygame.time.get_ticks()
+    if maintenant - dernier_mouv < delai:
+        return 0, 0, dernier_mouv
+
+    axe_0 = controller.get_axis(0)
+    axe_1 = controller.get_axis(1)
+    seuil = 0.6
+
+    # On priorise l'axe le plus incliné pour éviter les mouvements en diagonale
+    if abs(axe_0) >= abs(axe_1):
+        if axe_0 < -seuil:
+            return -1, 0, maintenant
+        elif axe_0 > seuil:
+            return 1, 0, maintenant
+    else:
+        if axe_1 < -seuil:
+            return 0, -1, maintenant
+        elif axe_1 > seuil:
+            return 0, 1, maintenant
+
+    return 0, 0, dernier_mouv

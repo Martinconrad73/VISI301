@@ -7,10 +7,10 @@ from controles import lire_navigation_joystick
 # Configuration des boutons
 
 boutons_accueil = [
-    ("Niveaux", pygame.Rect(387, 220, 250, 55), "niveaux"),
-    ("Mode Admin", pygame.Rect(387, 295, 250, 55), "admin"),
-    ("Sauvegarde", pygame.Rect(387, 370, 250, 55), "sauvegarde"),
-    ("Quitter", pygame.Rect(387, 445, 250, 55), "quitter")
+    ("Niveaux", pygame.Rect(387, 240, 250, 55), "niveaux"),
+    ("Sauvegarde", pygame.Rect(387, 325, 250, 55), "sauvegarde"),
+    ("Quitter", pygame.Rect(387, 410, 250, 55), "quitter"),
+    ("A", pygame.Rect(20, 20, 40, 40), "admin")
 ]
 
 boutons_sauvegarde = [
@@ -50,9 +50,9 @@ def afficher_fond_menu(screen, titre: str, fond_img, fond_surface=None):
     screen.blit(voile, (0, 0))
     screen.blit(text, text_rect)
 
-def dessiner_bouton(screen, texte: str, rect: pygame.Rect, est_selectionne: bool, est_verrouille: bool = False):
-    """Dessine un bouton avec un texte centré, et un affichage différent si sélectionné ou verrouillé."""
-    font = pygame.font.Font(None, 50)
+def dessiner_bouton(screen, texte: str, rect: pygame.Rect, est_selectionne: bool, est_verrouille: bool = False, est_rond: bool = False):
+    """Dessine un bouton rectangulaire ou rond, avec un affichage différent si sélectionné ou verrouillé."""
+    font = pygame.font.Font(None, 28 if est_rond else 50)
 
     if est_verrouille:
         couleur_fond = (40, 40, 40)
@@ -61,15 +61,21 @@ def dessiner_bouton(screen, texte: str, rect: pygame.Rect, est_selectionne: bool
         couleur_fond = (70, 70, 70) if est_selectionne else (25, 25, 25)
         couleur_texte = (255, 255, 255)
 
-    pygame.draw.rect(screen, couleur_fond, rect, border_radius=8)
+    if est_rond:
+        rayon = rect.width // 2
+        pygame.draw.circle(screen, couleur_fond, rect.center, rayon)
+        if est_selectionne:
+            pygame.draw.circle(screen, (255, 255, 255), rect.center, rayon, width=3)
+    else:
+        pygame.draw.rect(screen, couleur_fond, rect, border_radius=8)
+        if est_selectionne:
+            couleur_bord = (120, 120, 120) if est_verrouille else (255, 255, 255)
+            pygame.draw.rect(screen, couleur_bord, rect, width=3, border_radius=8)
 
-    if est_selectionne:
-        couleur_bord = (120, 120, 120) if est_verrouille else (255, 255, 255)
-        pygame.draw.rect(screen, couleur_bord, rect, width=3, border_radius=8)
-
-    text_surf = font.render(texte, True, couleur_texte)
-    text_rect = text_surf.get_rect(center=rect.center)
-    screen.blit(text_surf, text_rect)
+    if texte:
+        text_surf = font.render(texte, True, couleur_texte)
+        text_rect = text_surf.get_rect(center=rect.center)
+        screen.blit(text_surf, text_rect)
 
 def victory(screen):
     """Affiche un message de victoire à l'écran avec un fond semi-transparent."""
@@ -140,3 +146,28 @@ def gerer_navigation_menu(boutons: list, index_actuel: int, controller, dernier_
                 retour = True
 
     return index_actuel, valider, retour, dernier_mouv
+
+def deplacer_index_grille(index_actuel: int, nb_niveaux: int, dx: int, dy: int, colonnes: int = 4) -> int:
+    """Calcule le nouvel index dans la grille des niveaux + bouton Retour."""
+    index_retour = nb_niveaux
+    total = nb_niveaux + 1
+
+    # Gauche / Droite : on garde le passage à la ligne classique
+    if dx != 0:
+        return (index_actuel + dx) % total
+
+    # Bas
+    if dy == 1:
+        if index_actuel == index_retour:
+            return 0  # Depuis Retour -> 1ère ligne (Niv 1)
+        nouvel_index = index_actuel + colonnes
+        return nouvel_index if nouvel_index < nb_niveaux else index_retour
+
+    # Haut
+    if dy == -1:
+        if index_actuel == index_retour:
+            return ((nb_niveaux - 1) // colonnes) * colonnes  # Depuis Retour -> début de la dernière ligne
+        nouvel_index = index_actuel - colonnes
+        return nouvel_index if nouvel_index >= 0 else index_retour
+
+    return index_actuel

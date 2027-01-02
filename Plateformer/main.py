@@ -5,10 +5,10 @@ from joyaux import Joyaux
 from niveau import tableau_niveau, tableau_joyau, get_niveau
 from sauvegarde import charger_sauvegarde, sauvegarder_progression, creer_nouvelle_sauvegarde
 from config import *
-from controles import init_manette, lire_direction, est_bouton_saut, est_bouton_pause, lire_navigation_joystick
+from controles import init_manette, lire_direction, est_bouton_saut, est_bouton_pause, lire_navigation_joystick, lire_navigation_joystick_2d
 from menus import (
-    boutons_accueil, boutons_sauvegarde, boutons_pause, creer_boutons_niveaux,
-    afficher_fond_menu, dessiner_bouton, victory, fin_jeu, gerer_navigation_menu
+    boutons_accueil, boutons_sauvegarde, boutons_pause, # Variables
+    creer_boutons_niveaux, afficher_fond_menu, dessiner_bouton, victory, fin_jeu, gerer_navigation_menu, deplacer_index_grille # Fonctions
 )
 from joueur import Joueur
 
@@ -90,8 +90,8 @@ while True:
             boutons_accueil, index_accueil, controller, dernier_mouv_menu
         )
 
-        for i, (texte, rect, _) in enumerate(boutons_accueil):
-            dessiner_bouton(screen, texte, rect, i == index_accueil)
+        for i, (texte, rect, action) in enumerate(boutons_accueil):
+            dessiner_bouton(screen, texte, rect, i == index_accueil, est_rond=(action == "admin"))
 
         if retour:
             pygame.quit()
@@ -127,9 +127,10 @@ while True:
         titre_menu = "Sélection (Admin)" if mode_admin else "Sélection du niveau"
         afficher_fond_menu(screen, titre_menu, fond_img)
 
-        mouv_joy, dernier_mouv_menu = lire_navigation_joystick(controller, dernier_mouv_menu)
-        if mouv_joy != 0:
-            index_niveaux = (index_niveaux + mouv_joy) % len(boutons_niveaux)
+        nb_niveaux = len(tableau_niveau)
+        dx, dy, dernier_mouv_menu = lire_navigation_joystick_2d(controller, dernier_mouv_menu)
+        if dx != 0 or dy != 0:
+            index_niveaux = deplacer_index_grille(index_niveaux, nb_niveaux, dx, dy)
 
         valider = False
         retour = False
@@ -148,20 +149,24 @@ while True:
                         index_niveaux = i
                         valider = True
             elif event.type == pygame.KEYDOWN:
-                if event.key in (pygame.K_LEFT, pygame.K_UP):
-                    index_niveaux = (index_niveaux - 1) % len(boutons_niveaux)
-                elif event.key in (pygame.K_RIGHT, pygame.K_DOWN):
-                    index_niveaux = (index_niveaux + 1) % len(boutons_niveaux)
+                if event.key == pygame.K_LEFT:
+                    index_niveaux = deplacer_index_grille(index_niveaux, nb_niveaux, -1, 0)
+                elif event.key == pygame.K_RIGHT:
+                    index_niveaux = deplacer_index_grille(index_niveaux, nb_niveaux, 1, 0)
+                elif event.key == pygame.K_UP:
+                    index_niveaux = deplacer_index_grille(index_niveaux, nb_niveaux, 0, -1)
+                elif event.key == pygame.K_DOWN:
+                    index_niveaux = deplacer_index_grille(index_niveaux, nb_niveaux, 0, 1)
                 elif event.key in (pygame.K_RETURN, pygame.K_SPACE):
                     valider = True
                 elif event.key == pygame.K_ESCAPE:
                     retour = True
             elif event.type == pygame.JOYHATMOTION:
                 hat_x, hat_y = event.value
-                if hat_x == -1 or hat_y == 1:
-                    index_niveaux = (index_niveaux - 1) % len(boutons_niveaux)
-                elif hat_x == 1 or hat_y == -1:
-                    index_niveaux = (index_niveaux + 1) % len(boutons_niveaux)
+                if hat_x != 0:
+                    index_niveaux = deplacer_index_grille(index_niveaux, nb_niveaux, hat_x, 0)
+                elif hat_y != 0:
+                    index_niveaux = deplacer_index_grille(index_niveaux, nb_niveaux, 0, -hat_y)
             elif event.type == pygame.JOYBUTTONDOWN:
                 if event.button in (bouton_A, VISI_START):
                     valider = True
@@ -184,8 +189,6 @@ while True:
                 num_niveau = action
                 init_niveau()
                 etat = "jeu"
-                clock.tick(60) # Réinitialise le chronomètre pour éviter un saut de dt
-                dt = 0
 
         pygame.display.update()
         clock.tick(30)
@@ -343,7 +346,7 @@ while True:
                 joyau.append(j)
                 joyau_present = True
 
-        # 2. LA DÉTECTION DE COLLISION (sur la liste des obstacles)
+        # 2. LA DÉTECTION DE COLLISION ET LA PHYSIQUE DU JOUEUR
         joueur.mettre_a_jour_physique(obstacles_solides, niveau_actuelle, bleu_actif, lava_rect)
         joueur.appliquer_direction_input(lire_direction(controller), dt)
 

@@ -7,7 +7,7 @@ import os
 FICHIER_SAVE = "sauvegarde.txt"
 
 def charger_sauvegarde() -> int:
-    """Lit le niveau max débloqué. Crée le fichier à 0 s'il n'existe pas."""
+    """Lit le niveau maximum débloqué. Crée le fichier sauvegarde.txt à 0 s'il n'existe pas."""
     if not os.path.exists(FICHIER_SAVE):
         creer_nouvelle_sauvegarde()
         return 0

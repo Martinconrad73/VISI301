@@ -34,7 +34,7 @@ class plateform :
         return (self.x, self.y)
 
     def cree_plat (self):
-        """crée le rectangle de la plateforme et gère son mouvement si elle est mobile."""
+        """Crée le rectangle de la plateforme et gère son mouvement si elle est mobile."""
         if self.m_direction != "N":
             if self.m_direction == "G" and self.c_m <= self.m_lim[0]:
                 self.m_direction = "D"
